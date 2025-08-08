@@ -1,0 +1,43 @@
+// app.js
+const express = require("express");
+const cors = require("cors");
+const morgan = require("morgan");
+
+// Middleware
+const authMiddleware = require("./middleware/authMiddleware");
+
+// Route imports
+const authRoutes = require("./routes/authRoutes");
+const classRoutes = require("./routes/classRoutes");
+const equipmentRoutes = require("./routes/equipmentRoutes");
+const membershipRoutes = require("./routes/membershipRoutes");
+const paymentRoutes = require("./routes/paymentRoutes");
+const staffRoutes = require("./routes/staffRoutes");
+const userRoutes = require("./routes/userRoutes");
+const bookingRoutes=require("./routes/bookingRoutes")
+
+const app = express();
+
+// Global middleware
+app.use(cors());
+app.use(morgan("dev"));
+app.use(express.json());
+
+// Public routes
+app.use("/api/auth", authRoutes);
+
+// Protected routes
+app.use("/api/classes", authMiddleware, classRoutes);
+app.use("/api/equipment", authMiddleware, equipmentRoutes);
+app.use("/api/memberships", authMiddleware, membershipRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/staff", authMiddleware, staffRoutes);
+app.use("/api/users", authMiddleware, userRoutes);
+app.use("/api/booking", authMiddleware, bookingRoutes)
+
+// Root route
+app.get("/", (req, res) => {
+  res.send("💪 Gym Management System API is up and running!");
+});
+
+module.exports = app;
