@@ -8,6 +8,14 @@ module.exports = (sequelize) => {
     email: { type: DataTypes.STRING, allowNull: false, unique: true, validate: { isEmail: true } },
     password: { type: DataTypes.STRING, allowNull: false },
     role: { type: DataTypes.ENUM("member", "trainer", "admin"), defaultValue: "member" },
+    passwordResetToken: {
+  type: DataTypes.STRING,
+  allowNull: true,
+},
+passwordResetExpires: {
+  type: DataTypes.BIGINT,  // or DataTypes.DATE
+  allowNull: true,
+}
   }, {
     hooks: {
       beforeCreate: async (user) => {

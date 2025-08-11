@@ -14,7 +14,10 @@ const membershipRoutes = require("./routes/membershipRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const staffRoutes = require("./routes/staffRoutes");
 const userRoutes = require("./routes/userRoutes");
-const bookingRoutes=require("./routes/bookingRoutes")
+const bookingRoutes=require("./routes/bookingRoutes");
+const session = require("express-session");
+const passport = require("./config/passport");
+
 
 const app = express();
 
@@ -23,8 +26,24 @@ app.use(cors());
 app.use(morgan("dev"));
 app.use(express.json());
 
+
+app.use(express.urlencoded({ extended: true }));
+
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET || "some secret",
+    resave: false,
+    saveUninitialized: false,
+  })
+);
+
+app.use(passport.initialize());
+app.use(passport.session());
+
 // Public routes
 app.use("/api/auth", authRoutes);
+
+
 
 // Protected routes
 app.use("/api/classes", authMiddleware, classRoutes);
