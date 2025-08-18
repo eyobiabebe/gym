@@ -17,7 +17,10 @@ const userRoutes = require("./routes/userRoutes");
 const bookingRoutes=require("./routes/bookingRoutes");
 const session = require("express-session");
 const passport = require("./config/passport");
-
+const membershipPlanRoutes = require("./routes/membershipPlanRoutes");
+const gymRoutes=require("./routes/gymRoutes");
+const attendanceRoutes=require("./routes/attendanceRoutes")
+const notificationRoutes=require("./routes/notificationRoutes")
 
 const app = express();
 
@@ -52,8 +55,11 @@ app.use("/api/memberships", authMiddleware, membershipRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/staff", authMiddleware, staffRoutes);
 app.use("/api/users", authMiddleware, userRoutes);
-app.use("/api/booking", authMiddleware, bookingRoutes)
-
+app.use("/api/booking", authMiddleware, bookingRoutes);
+app.use('/api/attendance', attendanceRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/gyms', gymRoutes);
+app.use('/api/plan', membershipPlanRoutes);
 // Root route
 app.get("/", (req, res) => {
   res.send("💪 Gym Management System API is up and running!");

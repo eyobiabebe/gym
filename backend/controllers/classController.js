@@ -1,77 +1,69 @@
-const { ClassModel, UserModel } = require("../models");
+// controllers/classController.js
+const { Class, Gym, User, Booking, Attendance } = require('../models');
 
 exports.createClass = async (req, res) => {
-  const { name, description, schedule, durationMinutes, capacity, trainerId } = req.body;
-
   try {
-    // Validate trainer
-    const trainer = await UserModel.findByPk(trainerId);
-    if (!trainer || trainer.role !== "trainer") {
-      return res.status(400).json({ message: "Invalid trainer ID" });
+    const { gymId, title, description, trainerId, capacity, startAt, endAt, recurrence } = req.body;
+
+    // Check if the gym exists
+    const gym = await Gym.findByPk(gymId);
+    if (!gym) return res.status(404).json({ message: 'Gym not found' });
+
+    // Check permission: only superadmin or gym owner can create
+    if (req.user.role !== 'superadmin' && req.user.id !== gym.ownerId) {
+      return res.status(403).json({ message: 'Not allowed' });
     }
 
-    const gymClass = await ClassModel.create({
-      name,
-      description,
-      schedule,
-      durationMinutes,
-      capacity,
-      trainerId,
-    });
+    // If a trainerId is provided, verify it's a valid trainer
+    if (trainerId) {
+      const trainer = await User.findByPk(trainerId);
+      if (!trainer || trainer.role !== 'trainer') {
+        return res.status(400).json({ message: 'trainerId must belong to a user with role "trainer"' });
+      }
+    }
 
-    res.status(201).json(gymClass);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
+    // Create the class
+    const c = await Class.create({ gymId, title, description, trainerId, capacity, startAt, endAt, recurrence });
+    res.status(201).json(c);
+
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 };
 
-exports.getClasses = async (req, res) => {
+exports.getClassesForGym = async (req, res) => {
   try {
-    const classes = await ClassModel.findAll({
-      include: { model: UserModel, attributes: ["id", "fullName"] },
-    });
+    const gymId = req.params.gymId;
+    const classes = await Class.findAll({ where: { gymId } });
     res.json(classes);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 };
 
 exports.updateClass = async (req, res) => {
-  const { id } = req.params;
-  const { name, description, schedule, durationMinutes, capacity, trainerId } = req.body;
-
   try {
-    const gymClass = await ClassModel.findByPk(id);
-    if (!gymClass) return res.status(404).json({ message: "Class not found" });
-
-    if (trainerId) {
-      const trainer = await UserModel.findByPk(trainerId);
-      if (!trainer || trainer.role !== "trainer") {
-        return res.status(400).json({ message: "Invalid trainer ID" });
-      }
-    }
-
-    await gymClass.update({ name, description, schedule, durationMinutes, capacity, trainerId });
-    res.json(gymClass);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
+    const c = await Class.findByPk(req.params.id);
+    if (!c) return res.status(404).json({ message: 'Not found' });
+    const gym = await Gym.findByPk(c.gymId);
+    if (req.user.role !== 'superadmin' && req.user.id !== gym.ownerId && req.user.role !== 'trainer') return res.status(403).json({ message: 'Not allowed' });
+    Object.assign(c, req.body);
+    await c.save();
+    res.json(c);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 };
 
 exports.deleteClass = async (req, res) => {
-  const { id } = req.params;
-
   try {
-    const gymClass = await ClassModel.findByPk(id);
-    if (!gymClass) return res.status(404).json({ message: "Class not found" });
-
-    await gymClass.destroy();
-    res.json({ message: "Class deleted" });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
+    const c = await Class.findByPk(req.params.id);
+    if (!c) return res.status(404).json({ message: 'Not found' });
+    const gym = await Gym.findByPk(c.gymId);
+    if (req.user.role !== 'superadmin' && req.user.id !== gym.ownerId) return res.status(403).json({ message: 'Not allowed' });
+    await c.destroy();
+    res.json({ message: 'Deleted' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 };

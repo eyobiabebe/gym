@@ -1,30 +1,11 @@
-const express = require("express");
+// routes/bookingRoutes.js
+const express = require('express');
 const router = express.Router();
-const bookingController = require("../controllers/bookingController");
-const authMiddleware= require("../middleware/authMiddleware");
-const roleMiddleware = require("../middleware/roleMiddleware");
+const auth = require('../middleware/authMiddleware');
+const ctrl = require('../controllers/bookingController');
 
-// @route   POST /api/bookings
-// @desc    Book a class
-// @access  Private
-router.post("/", authMiddleware, bookingController.bookClass);
-
-// @route   GET /api/bookings
-// @desc    Get all bookings for the logged-in user
-// @access  Private
-router.get("/", authMiddleware, bookingController.getUserBookings);
-// @route   DELETE /api/bookings/:id
-// @desc    Cancel a booking
-// @access  Private
-router.delete("/:id", authMiddleware, bookingController.cancelBooking);
-
-router.get(
-  "/user/:userId",
-  authMiddleware,
-  roleMiddleware("admin"), // Ensure you have this middleware
-  bookingController.getBookingsByUserId
-);
-
-router.get("/all", authMiddleware, roleMiddleware("admin"), bookingController.getAllBookings);
+router.post('/book-class', auth, ctrl.bookClass);
+router.post('/:id/cancel', auth, ctrl.cancelBooking);
+router.get('/member/:memberId', auth, ctrl.getBookingsForMember);
 
 module.exports = router;

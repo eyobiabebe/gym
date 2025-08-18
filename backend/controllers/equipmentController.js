@@ -1,54 +1,84 @@
-const { EquipmentModel } = require("../models");
+const { Equipment, Gym } = require('../models');
 
-exports.addEquipment = async (req, res) => {
-  const { name, status, lastMaintenance } = req.body;
-
+// Create new equipment
+exports.createEquipment = async (req, res) => {
   try {
-    const equipment = await EquipmentModel.create({ name, status, lastMaintenance });
+    const { gymId, name, serial, status, lastMaintenanceAt } = req.body;
+
+    if (!gymId || !name) return res.status(400).json({ message: "Gym ID and name are required" });
+
+    // Check if gym exists and gym_owner owns it
+    const gym = await Gym.findByPk(gymId);
+    if (!gym) return res.status(404).json({ message: "Gym not found" });
+
+    if (req.user.role === "gym_owner" && gym.ownerId !== req.user.id) {
+      return res.status(403).json({ message: "You can only manage your own gym's equipment" });
+    }
+
+    const equipment = await Equipment.create({ gymId, name, serial, status, lastMaintenanceAt });
     res.status(201).json(equipment);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 };
 
-exports.getEquipments = async (req, res) => {
+// Get all equipment for a gym
+exports.getEquipmentForGym = async (req, res) => {
   try {
-    const equipments = await EquipmentModel.findAll();
-    res.json(equipments);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
-  }
-};
+    const { gymId } = req.params;
 
-exports.updateEquipment = async (req, res) => {
-  const { id } = req.params;
-  const { name, status, lastMaintenance } = req.body;
+    const gym = await Gym.findByPk(gymId);
+    if (!gym) return res.status(404).json({ message: "Gym not found" });
 
-  try {
-    const equipment = await EquipmentModel.findByPk(id);
-    if (!equipment) return res.status(404).json({ message: "Equipment not found" });
+    // gym_owner can only see their own gym equipment
+    if (req.user.role === "gym_owner" && gym.ownerId !== req.user.id) {
+      return res.status(403).json({ message: "Access denied" });
+    }
 
-    await equipment.update({ name, status, lastMaintenance });
+    const equipment = await Equipment.findAll({ where: { gymId } });
     res.json(equipment);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 };
 
-exports.deleteEquipment = async (req, res) => {
-  const { id } = req.params;
-
+// Update equipment
+exports.updateEquipment = async (req, res) => {
   try {
-    const equipment = await EquipmentModel.findByPk(id);
+    const { id } = req.params;
+    const { name, serial, status, lastMaintenanceAt } = req.body;
+
+    const equipment = await Equipment.findByPk(id);
     if (!equipment) return res.status(404).json({ message: "Equipment not found" });
+
+    const gym = await Gym.findByPk(equipment.gymId);
+    if (req.user.role === "gym_owner" && gym.ownerId !== req.user.id) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
+    await equipment.update({ name, serial, status, lastMaintenanceAt });
+    res.json(equipment);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// Delete equipment
+exports.deleteEquipment = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const equipment = await Equipment.findByPk(id);
+    if (!equipment) return res.status(404).json({ message: "Equipment not found" });
+
+    const gym = await Gym.findByPk(equipment.gymId);
+    if (req.user.role === "gym_owner" && gym.ownerId !== req.user.id) {
+      return res.status(403).json({ message: "Access denied" });
+    }
 
     await equipment.destroy();
-    res.json({ message: "Equipment deleted" });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
+    res.json({ message: "Equipment deleted successfully" });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 };

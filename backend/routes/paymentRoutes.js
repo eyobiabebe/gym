@@ -1,14 +1,11 @@
 // routes/paymentRoutes.js
-
-const express = require("express");
+const express = require('express');
 const router = express.Router();
-const paymentController = require("../controllers/paymentController");
-const authMiddleware = require("../middleware/authMiddleware");
+const auth = require('../middleware/authMiddleware');
+const ctrl = require('../controllers/paymentController');
 
-// Create a new payment (Authenticated users)
-router.post("/", authMiddleware, paymentController.createPayment);
-
-// Get all payments made by the logged-in user
-router.get("/", authMiddleware, paymentController.getUserPayments);
+router.post('/record', auth, ctrl.recordPayment);
+router.post('/stripe-intent', auth, ctrl.createStripeIntent);
+router.post('/stripe-webhook', express.raw({ type: 'application/json' }), ctrl.handleStripeWebhook);
 
 module.exports = router;

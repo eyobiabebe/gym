@@ -1,12 +1,18 @@
+// models/membership.js
 const { DataTypes } = require("sequelize");
 
 module.exports = (sequelize) => {
-  const Membership = sequelize.define("Membership", {
+  const Membership = sequelize.define('Membership', {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    type: { type: DataTypes.STRING, allowNull: false }, // e.g., monthly, annual
-    price: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
-    durationInMonths: { type: DataTypes.INTEGER, allowNull: false }, // how many months
-    description: { type: DataTypes.TEXT, allowNull: true },
+    memberId: { type: DataTypes.INTEGER, allowNull: false }, // FK -> User (role=member)
+    planId: { type: DataTypes.INTEGER, allowNull: false },   // FK -> MembershipPlan
+    startDate: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
+    endDate: { type: DataTypes.DATE, allowNull: true },
+    status: { type: DataTypes.ENUM('active','cancelled','expired'), defaultValue: 'active' },
+    autoRenew: { type: DataTypes.BOOLEAN, defaultValue: true }
+  }, {
+    tableName: 'memberships',
+    timestamps: true
   });
 
   return Membership;

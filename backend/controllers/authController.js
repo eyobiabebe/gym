@@ -1,18 +1,17 @@
-const { UserModel,MembershipModel,UserMembership } = require("../models");
+const { User } = require("../models");
 const generateToken = require("../utils/generateToken");
-const { calculateRemainingDays } = require("../utils/membershipHelper");
 const { sendResetEmail } = require("../utils/mailer");
 const crypto = require('crypto');
 const { Op } = require("sequelize");
 
 exports.register = async (req, res) => {
-  const { fullName, email, password, role } = req.body;
+  const { fullName, email, password, role,phone } = req.body;
 
   try {
-    const existingUser = await UserModel.findOne({ where: { email } });
+    const existingUser = await User.findOne({ where: { email } });
     if (existingUser) return res.status(400).json({ message: "User exists" });
 
-    const user = await UserModel.create({ fullName, email, password, role });
+    const user = await User.create({ fullName, email, password, role,phone });
     const token = generateToken(user);
 
     res.status(201).json({
@@ -31,7 +30,7 @@ exports.register = async (req, res) => {
 exports.login = async (req, res) => {
   const { email, password } = req.body;
   try {
-    const user = await UserModel.findOne({ where: { email } });
+    const user = await User.findOne({ where: { email } });
     if (!user) return res.status(401).json({ message: "Invalid credentials" });
 
     const isMatch = await user.comparePassword(password);
@@ -52,42 +51,7 @@ exports.login = async (req, res) => {
   }
 };
 
-exports.chooseMembership = async (req, res) => {
-  const userId = req.user.id;
-  const { membershipId } = req.body;
 
-  try {
-    const membership = await MembershipModel.findByPk(membershipId);
-    if (!membership) {
-      return res.status(404).json({ error: "Membership not found" });
-    }
-
-    // Check if user already has a membership record
-    const existing = await UserMembership.findOne({
-      where: { userId }
-    });
-
-    if (existing) {
-      // Update membershipId if record exists
-      await UserMembership.update(
-        { membershipId, startDate: new Date() },
-        { where: { userId } }
-      );
-    } else {
-      // Create new UserMembership record
-      await UserMembership.create({
-        userId,
-        membershipId,
-        startDate: new Date()
-      });
-    }
-
-    res.status(200).json({ message: "Membership selected successfully" });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Something went wrong" });
-  }
-};
 
 // OAuth callback handler (used by route after passport auth)
 exports.oauthCallback = async (req, res) => {
@@ -102,7 +66,7 @@ exports.oauthCallback = async (req, res) => {
 exports.forgotPassword = async (req, res) => {
   const { email } = req.body;
   try {
-    const user = await UserModel.findOne({ where: { email } });
+    const user = await User.findOne({ where: { email } });
     console.log(user.email);
     if (!user) return res.status(404).json({ message: "User not found" });
 
@@ -130,7 +94,7 @@ exports.resetPassword = async (req, res) => {
   try {
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
     console.log(tokenHash);
-    const user = await UserModel.findOne({
+    const user = await User.findOne({
       where: {
         passwordResetToken: tokenHash,
         passwordResetExpires: { [Op.gt]: Date.now() }
@@ -149,5 +113,16 @@ exports.resetPassword = async (req, res) => {
     return res.status(500).json({ message: "Server error" });
   }
 };
+
+exports.getProfile = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.user.id, { attributes: { exclude: ['password'] } });
+    if (!user) return res.status(404).json({ message: 'Not found' });
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
 
 

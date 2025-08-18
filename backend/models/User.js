@@ -1,5 +1,6 @@
-const { DataTypes } = require("sequelize");
+
 const bcrypt = require("bcrypt");
+const { DataTypes } = require("sequelize");
 
 module.exports = (sequelize) => {
   const User = sequelize.define("User", {
@@ -7,7 +8,20 @@ module.exports = (sequelize) => {
     fullName: { type: DataTypes.STRING, allowNull: false },
     email: { type: DataTypes.STRING, allowNull: false, unique: true, validate: { isEmail: true } },
     password: { type: DataTypes.STRING, allowNull: false },
-    role: { type: DataTypes.ENUM("member", "trainer", "admin"), defaultValue: "member" },
+    role: { type: DataTypes.ENUM('superadmin', 'gym_owner', 'trainer', 'member', 'staff'), defaultValue: "member" },
+    phone: { type: DataTypes.STRING, allowNull: true },
+    avatarUrl: { type: DataTypes.STRING, allowNull: true },
+    isActive: { type: DataTypes.BOOLEAN, defaultValue: true },
+    gymId: {  // Foreign key to Gym
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      references: {
+        model: "gyms", // Table name for your Gym model
+        key: "id"
+      },
+      onUpdate: "CASCADE",
+      onDelete: "SET NULL"
+    },
     passwordResetToken: {
   type: DataTypes.STRING,
   allowNull: true,

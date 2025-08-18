@@ -1,15 +1,13 @@
-const express = require("express");
+// routes/classRoutes.js
+const express = require('express');
 const router = express.Router();
-const classController = require("../controllers/classController");
-const authMiddleware = require("../middleware/authMiddleware");
-const roleMiddleware = require("../middleware/roleMiddleware");
+const auth = require('../middleware/authMiddleware');
+const role = require('../middleware/roleMiddleware');
+const ctrl = require('../controllers/classController');
 
-// Admin and Trainer can create and manage classes
-router.post("/", authMiddleware, roleMiddleware("admin", "trainer"), classController.createClass);
-router.put("/:id", authMiddleware, roleMiddleware("admin", "trainer"), classController.updateClass);
-router.delete("/:id", authMiddleware, roleMiddleware("admin", "trainer"), classController.deleteClass);
-
-// Everyone (authenticated users) can view classes
-router.get("/", authMiddleware, classController.getClasses);
+router.post('/create-class', auth, role('gym_owner','superadmin'), ctrl.createClass);
+router.get('/gym/:gymId', auth, ctrl.getClassesForGym);
+router.put('/:id', auth, ctrl.updateClass);
+router.delete('/:id', auth, role('gym_owner','superadmin'), ctrl.deleteClass);
 
 module.exports = router;

@@ -8,8 +8,7 @@ const passport = require("passport");
 
 router.post("/register", authController.register);
 router.post("/login", authController.login);
-router.post("/select-membership",authMiddleware,authController.chooseMembership);
-
+router.get('/me', authMiddleware, authController.getProfile);
 
 // forgot/reset
 router.post("/forgot-password", authController.forgotPassword);

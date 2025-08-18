@@ -1,26 +1,26 @@
-const { PaymentModel, UserModel } = require("../models");
+// controllers/paymentController.js
+const { Payment } = require('../models');
 
-exports.createPayment = async (req, res) => {
-  const { amount, method, status } = req.body;
-  const userId = req.user.id;
+// NOTE: Add stripe library and secret in env when you implement
+// const Stripe = require('stripe');
+// const stripe = new Stripe(process.env.STRIPE_SECRET);
 
+exports.recordPayment = async (req, res) => {
   try {
-    const payment = await PaymentModel.create({ amount, method, status, userId });
-    res.status(201).json(payment);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
+    const { payerId, gymId, amount, currency = 'USD', method = 'manual', status = 'succeeded', metadata } = req.body;
+    const p = await Payment.create({ payerId, gymId, amount, currency, method, status, metadata });
+    res.status(201).json(p);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 };
 
-exports.getUserPayments = async (req, res) => {
-  const userId = req.user.id;
+// placeholder Stripe create intent
+exports.createStripeIntent = async (req, res) => {
+  res.status(501).json({ message: 'Install stripe and implement createStripeIntent' });
+};
 
-  try {
-    const payments = await PaymentModel.findAll({ where: { userId } });
-    res.json(payments);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
-  }
+// handle webhook
+exports.handleStripeWebhook = async (req, res) => {
+  res.status(501).json({ message: 'Implement stripe webhook handling here' });
 };
